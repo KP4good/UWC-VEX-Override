@@ -3,75 +3,71 @@
 /*    Module:       main.cpp                                                  */
 /*    Author:       yala9                                                     */
 /*    Created:      11/18/2026, 5:13:20 PM                                    */
-/*    Description:  V5 project                                                */
+/*    Description:  V5 project - Override                                     */
 /*                                                                            */
 /*----------------------------------------------------------------------------*/
 
 #include "vex.h"
+#include "robotic_config.h"
+#include "autonomous.h"
 
 using namespace vex;
 
 // A global instance of competition
 competition Competition;
 
-// define your global instances of motors and other devices here
+// Joystick values smaller than this are ignored so the robot doesn't creep
+static const int DEADBAND = 5;
+
+static int applyDeadband(int value) {
+  return (abs(value) < DEADBAND) ? 0 : value;
+}
+
+// Drive helpers (percent, -100 to 100)
+static void driveSides(double left, double right) {
+  leftFront.spin(forward, left, percent);
+  leftBack.spin(forward, left, percent);
+  rightFront.spin(forward, right, percent);
+  rightBack.spin(forward, right, percent);
+}
+
+static void stopDrive() {
+  leftFront.stop();
+  leftBack.stop();
+  rightFront.stop();
+  rightBack.stop();
+}
 
 /*---------------------------------------------------------------------------*/
 /*                          Pre-Autonomous Functions                         */
-/*                                                                           */
-/*  You may want to perform some actions before the competition starts.      */
-/*  Do them in the following function.  You must return from this function   */
-/*  or the autonomous and usercontrol tasks will not be started.  This       */
-/*  function is only called once after the V5 has been powered on and        */
-/*  not every time that the robot is disabled.                               */
 /*---------------------------------------------------------------------------*/
 
 void pre_auton(void) {
-
-  // All activities that occur before the competition starts
-  // Example: clearing encoders, setting servo positions, ...
+  vexcodeInit();
+  initAutoSelector();
 }
 
 /*---------------------------------------------------------------------------*/
-/*                                                                           */
 /*                              Autonomous Task                              */
-/*                                                                           */
-/*  This task is used to control your robot during the autonomous phase of   */
-/*  a VEX Competition.                                                       */
-/*                                                                           */
-/*  You must modify the code to add your own robot specific commands here.   */
 /*---------------------------------------------------------------------------*/
 
 void autonomous(void) {
-  // ..........................................................................
-  // Insert autonomous user code here.
-  // ..........................................................................
+  runSelectedAuto();
 }
 
 /*---------------------------------------------------------------------------*/
-/*                                                                           */
 /*                              User Control Task                            */
-/*                                                                           */
-/*  This task is used to control your robot during the user control phase of */
-/*  a VEX Competition.                                                       */
-/*                                                                           */
-/*  You must modify the code to add your own robot specific commands here.   */
 /*---------------------------------------------------------------------------*/
 
 void usercontrol(void) {
-  // User control code here, inside the loop
   while (1) {
-    // This is the main execution loop for the user control program.
-    // Each time through the loop your program should update motor + servo
-    // values based on feedback from the joysticks.
+    // Arcade drive: left stick up/down = forward, right stick left/right = turn
+    int fwd  = applyDeadband(Controller1.Axis3.position());
+    int turn = applyDeadband(Controller1.Axis1.position());
 
-    // ........................................................................
-    // Insert user code here. This is where you use the joystick values to
-    // update your motors, etc.
-    // ........................................................................
+    driveSides(fwd + turn, fwd - turn);
 
-    wait(20, msec); // Sleep the task for a short amount of time to
-                    // prevent wasted resources.
+    wait(20, msec);
   }
 }
 
@@ -79,14 +75,11 @@ void usercontrol(void) {
 // Main will set up the competition functions and callbacks.
 //
 int main() {
-  // Set up callbacks for autonomous and driver control periods.
   Competition.autonomous(autonomous);
   Competition.drivercontrol(usercontrol);
 
-  // Run the pre-autonomous function.
   pre_auton();
 
-  // Prevent main from exiting with an infinite loop.
   while (true) {
     wait(100, msec);
   }

@@ -1,29 +1,40 @@
 #pragma region VEXcode Generated Robot Configuration
 
-// Make sure all required headers are included.
-#include <cstdio>
-#include <cstdlib>
-#include <cstdbool>
-#include <cmath>
-#include <cstring>
-
 #include "vex.h"
 #include "robotic_config.h"
 
 using namespace vex;
 
-// Brain should be defined by default
 brain Brain;
+controller Controller1 = controller(primary);
 
-// START V5 MACROS
-#define waitUntil(condition)                                                   \
-  do {                                                                         \
-    wait(5, msec);                                                             \
-  } while (!(condition))
+// ---------------------------------------------------------------------------
+// ALL PORTS BELOW ARE PLACEHOLDERS - CHANGE THEM TO MATCH YOUR ROBOT
+// ratio18_1 = green cartridge, ratio6_1 = blue, ratio36_1 = red
+// Last argument: true = reversed
+// ---------------------------------------------------------------------------
+motor leftFront  = motor(PORT1,  ratio18_1, false);
+motor leftBack   = motor(PORT2,  ratio18_1, false);
+motor rightFront = motor(PORT11, ratio18_1, true);
+motor rightBack  = motor(PORT12, ratio18_1, true);
 
-#define repeat(iterations)                                                     \
-  for (int __i = 0; __i < (iterations); __i++)
+motor intake = motor(PORT5, ratio18_1, false);
+digital_out clampPiston = digital_out(Brain.ThreeWirePort.A);
+inertial Inertial = inertial(PORT10);
 
-// END V5 MACROS
+void vexcodeInit(void) {
+  leftFront.setStopping(brake);
+  leftBack.setStopping(brake);
+  rightFront.setStopping(brake);
+  rightBack.setStopping(brake);
+  intake.setStopping(coast);
+
+  // Calibrate the inertial sensor. Keep the robot STILL while this runs.
+  Brain.Screen.clearScreen();
+  Brain.Screen.printAt(10, 30, "Calibrating inertial...");
+  Inertial.calibrate();
+  waitUntil(!Inertial.isCalibrating());
+  Brain.Screen.clearScreen();
+}
 
 #pragma endregion VEXcode Generated Robot Configuration
