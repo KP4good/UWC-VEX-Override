@@ -1,79 +1,70 @@
-/*----------------------------------------------------------------------------*/
-/*                                                                            */
-/*    Module:       main.cpp                                                  */
-/*    Author:       yala9                                                     */
-/*    Created:      11/18/2026, 5:13:20 PM                                    */
-/*    Description:  V5 project - Override                                     */
-/*                                                                            */
-/*----------------------------------------------------------------------------*/
-
 #include "vex.h"
 #include "robotic_config.h"
 #include "autonomous.h"
 
 using namespace vex;
 
-// A global instance of competition
 competition Competition;
 
-// Joystick values smaller than this are ignored so the robot doesn't creep
-static const int DEADBAND = 5;
-
-static int applyDeadband(int value) {
-  return (abs(value) < DEADBAND) ? 0 : value;
-}
-
-// Drive helpers (percent, -100 to 100)
-static void driveSides(double left, double right) {
-  leftFront.spin(forward, left, percent);
-  leftBack.spin(forward, left, percent);
-  rightFront.spin(forward, right, percent);
-  rightBack.spin(forward, right, percent);
-}
-
-static void stopDrive() {
-  leftFront.stop();
-  leftBack.stop();
-  rightFront.stop();
-  rightBack.stop();
-}
-
 /*---------------------------------------------------------------------------*/
-/*                          Pre-Autonomous Functions                         */
+/*                          Pre-Autonomous                                   */
 /*---------------------------------------------------------------------------*/
-
 void pre_auton(void) {
   vexcodeInit();
+
+  // Hold the DR4B lift at startup so it doesn't drop before or during auton
+  dr4bLeft.setStopping(hold);
+  dr4bRight.setStopping(hold);
+
+  // Show the touchscreen autonomous selector on the V5 Brain
   initAutoSelector();
 }
 
 /*---------------------------------------------------------------------------*/
-/*                              Autonomous Task                              */
+/*                            Autonomous                                     */
 /*---------------------------------------------------------------------------*/
-
 void autonomous(void) {
   runSelectedAuto();
 }
 
 /*---------------------------------------------------------------------------*/
-/*                              User Control Task                            */
+/*                          Driver Control                                   */
 /*---------------------------------------------------------------------------*/
-
 void usercontrol(void) {
   while (1) {
-    // Arcade drive: left stick up/down = forward, right stick left/right = turn
-    int fwd  = applyDeadband(Controller1.Axis3.position());
-    int turn = applyDeadband(Controller1.Axis1.position());
+    // Arcade drive on left stick
+    int fwd  = Controller1.Axis3.position();
+    int turn = Controller1.Axis1.position();
+    leftFront.spin(forward, fwd + turn, percent);
+    leftBack.spin(forward, fwd + turn, percent);
+    rightFront.spin(forward, fwd - turn, percent);
+    rightBack.spin(forward, fwd - turn, percent);
 
-    driveSides(fwd + turn, fwd - turn);
+    // DR4B lift control on L1 / L2
+    if (Controller1.ButtonL1.pressing()) {
+      dr4bLeft.spin(forward, 60, percent);
+      dr4bRight.spin(forward, 60, percent);
+    } else if (Controller1.ButtonL2.pressing()) {
+      dr4bLeft.spin(reverse, 50, percent);
+      dr4bRight.spin(reverse, 50, percent);
+    } else {
+      dr4bLeft.stop(hold);
+      dr4bRight.stop(hold);
+    }
+
+    // Claw control on R1 / R2
+    if (Controller1.ButtonR1.pressing()) {
+      clawMotor.spin(forward, 60, percent);
+    } else if (Controller1.ButtonR2.pressing()) {
+      clawMotor.spin(reverse, 60, percent);
+    } else {
+      clawMotor.stop(hold);
+    }
 
     wait(20, msec);
   }
 }
 
-//
-// Main will set up the competition functions and callbacks.
-//
 int main() {
   Competition.autonomous(autonomous);
   Competition.drivercontrol(usercontrol);
