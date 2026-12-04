@@ -2,11 +2,19 @@
 
 #include "vex.h"
 
-// Movement (all blocking)
-void driveInches(double inches, double maxSpeed = 80, int timeoutMs = 3000);
-void turnToHeading(double targetDeg, double maxSpeed = 70, int timeoutMs = 2000);
-void turnByDegrees(double deltaDeg, double maxSpeed = 70, int timeoutMs = 2000);
+// Movement helpers (blocking)
+void driveInches(double inches, double maxSpeed = 45.0, int timeoutMs = 2500);
+void turnByDegrees(double deltaDeg, double maxSpeed = 35.0, int timeoutMs = 2000);
 
-// Selector + runner
-void initAutoSelector();   // call from pre_auton
-void runSelectedAuto();    // call from autonomous
+// Mechanism helpers
+void liftUp(double deg = 350.0, double speed = 60.0);
+void liftDown(double deg = 350.0, double speed = 50.0);
+void liftStopHold();
+void topClawClamp();
+void topClawRelease();
+void flipExtend();
+void flipRetract();
+
+// Touchscreen selector + runner
+void initAutoSelector();  // call from pre_auton
+void runSelectedAuto();   // call from autonomous

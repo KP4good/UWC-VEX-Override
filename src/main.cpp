@@ -13,10 +13,9 @@ void pre_auton(void) {
   vexcodeInit();
 
   // Hold the DR4B lift at startup so it doesn't drop before or during auton
-  dr4bLeft.setStopping(hold);
-  dr4bRight.setStopping(hold);
+  liftStopHold();
 
-  // Show the touchscreen autonomous selector on the V5 Brain
+  // Show the 4-routine touchscreen autonomous selector on the V5 Brain
   initAutoSelector();
 }
 
@@ -31,14 +30,15 @@ void autonomous(void) {
 /*                          Driver Control                                   */
 /*---------------------------------------------------------------------------*/
 void usercontrol(void) {
-  while (1) {
-    // Arcade drive on left stick
-    int fwd  = Controller1.Axis3.position();
-    int turn = Controller1.Axis1.position();
-    leftFront.spin(forward, fwd + turn, percent);
-    leftBack.spin(forward, fwd + turn, percent);
-    rightFront.spin(forward, fwd - turn, percent);
-    rightBack.spin(forward, fwd - turn, percent);
+  while (true) {
+    // Voltage arcade drive (matched to working C++ Style.v5cpp)
+    double leftVolts  = (Controller1.Axis3.position() + Controller1.Axis1.position()) / 8.3;
+    double rightVolts = (Controller1.Axis3.position() - Controller1.Axis1.position()) / 8.3;
+
+    leftFront.spin(forward, leftVolts, volt);
+    leftBack.spin(forward, leftVolts, volt);
+    rightFront.spin(forward, rightVolts, volt);
+    rightBack.spin(forward, rightVolts, volt);
 
     // DR4B lift control on L1 / L2
     if (Controller1.ButtonL1.pressing()) {
@@ -52,16 +52,21 @@ void usercontrol(void) {
       dr4bRight.stop(hold);
     }
 
-    // Claw control on R1 / R2
+    // Pneumatic top claw control on R1 (clamp) / R2 (release)
     if (Controller1.ButtonR1.pressing()) {
-      clawMotor.spin(forward, 60, percent);
+      topClawPiston.set(true);
     } else if (Controller1.ButtonR2.pressing()) {
-      clawMotor.spin(reverse, 60, percent);
-    } else {
-      clawMotor.stop(hold);
+      topClawPiston.set(false);
     }
 
-    wait(20, msec);
+    // Auxiliary flip piston on A (extend) / B (retract)
+    if (Controller1.ButtonA.pressing()) {
+      flipPiston.set(true);
+    } else if (Controller1.ButtonB.pressing()) {
+      flipPiston.set(false);
+    }
+
+    wait(10, msec);
   }
 }
 
